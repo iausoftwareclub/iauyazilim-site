@@ -1,0 +1,41 @@
+# Siteyi yayınlar: paket/ klasörüne yüklenen zip dosyaları açılır ve GitHub Pages'e çıkar.
+# Yeni sürüm: paket/ içindeki zip'leri yenileriyle değiştir (Add file › Upload files).
+name: Siteyi yayınla
+
+on:
+  push:
+    branches: [main]
+    paths: ['paket/**', '.github/workflows/yayinla.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paketleri aç
+        run: |
+          mkdir -p _site
+          for z in paket/*.zip; do unzip -o -q "$z" -d _site; done
+          test -f _site/index.html
+          echo "iauyazilim.com" > _site/CNAME
+          touch _site/.nojekyll
+          echo "Dosya sayısı: $(find _site -type f | wc -l)"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
